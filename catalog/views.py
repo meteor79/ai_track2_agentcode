@@ -3,7 +3,7 @@
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
 
-from .models import Category, Product, Review, Store
+from .models import Category, Product, Review, Store, open_stocks_prefetch
 
 
 def category_nav():
@@ -26,7 +26,12 @@ def home(request):
 
 def product_list(request):
     """본사 상품 목록. ?category=<slug>로 종류를 고른다. 판매 중지 상품은 보여 주지 않는다(R1)."""
-    products = Product.objects.filter(is_active=True).order_by("category__display_order", "name")
+    products = (
+        Product.objects.filter(is_active=True)
+        .select_related("category")
+        .prefetch_related("ingredients", "reviews", open_stocks_prefetch())
+        .order_by("category__display_order", "name")
+    )
     selected = None
     slug = request.GET.get("category")
     if slug:
